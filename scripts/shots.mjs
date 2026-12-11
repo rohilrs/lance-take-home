@@ -1,4 +1,5 @@
-// Takes phone-size screenshots of the running app into .shots/.
+// Drives the running app like a housekeeper would, checks what it shows, and
+// saves phone-size screenshots into .shots/.
 // Usage: start the dev server, then `node scripts/shots.mjs [baseUrl]`.
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
@@ -28,6 +29,8 @@ async function open(width, query = '') {
 }
 
 async function shot(page, name, fullPage = false) {
+  // Let the toast and sheet finish sliding in before taking the picture.
+  await page.waitForTimeout(350);
   if (fullPage) {
     // Let the inner scroll area grow so the whole screen fits in one picture.
     await page.addStyleTag({ content: '.phone{height:auto!important;overflow:visible!important}' });
@@ -55,27 +58,127 @@ async function audit(page, label) {
         return box.height + grow < 52 || box.width + grow < 52;
       })
       .map((el) => `${el.className} "${el.textContent?.trim() || el.getAttribute('aria-label')}"`);
-    return { wide, small, scrollWidth: document.documentElement.scrollWidth, width };
+    const shifted = document.querySelector('.phone').scrollTop + document.documentElement.scrollTop;
+    return { wide, small, shifted, scrollWidth: document.documentElement.scrollWidth, width };
   });
+  if (result.shifted !== 0) problems.push(`${label}: the phone frame is scrolled by ${result.shifted}px`);
   if (result.scrollWidth > result.width) problems.push(`${label}: page scrolls sideways`);
   for (const item of result.wide) problems.push(`${label}: overflows the screen: ${item}`);
   for (const item of result.small) problems.push(`${label}: tap target under 52px: ${item}`);
 }
 
-const states = ['', 'cleaning', 'later', 'waiting', 'alldone'];
-for (const state of states) {
+/** Records a problem unless the element's text matches. */
+async function expectText(page, selector, expected, label) {
+  const text = ((await page.locator(selector).first().textContent()) ?? '').replace(/\s+/g, ' ').trim();
+  const ok = expected instanceof RegExp ? expected.test(text) : text.includes(expected);
+  if (!ok) problems.push(`${label}: expected ${selector} to show "${expected}", got "${text}"`);
+}
+
+async function expectGone(page, selector, label) {
+  if ((await page.locator(selector).count()) > 0) problems.push(`${label}: ${selector} should be gone`);
+}
+
+const tap = (page, name) => page.getByRole('button', { name, exact: true }).tap();
+/** Wait out the double-tap guard on the main button. */
+const settle = (page) => page.waitForTimeout(700);
+
+// ---------- Static states (development previews) ----------
+
+for (const state of ['', 'cleaning', 'later', 'waiting', 'alldone']) {
   const name = state || 'upnext';
   const query = state ? `?preview=${state}` : '';
-  const page = await open(390, query);
-  await audit(page, `390 ${name}`);
-  await shot(page, `home-${name}`);
-  await shot(page, `home-${name}-full`, true);
-  await page.context().close();
+  for (const width of [390, 360]) {
+    const page = await open(width, query);
+    await audit(page, `${width} ${name}`);
+    if (width === 390) {
+      await shot(page, `home-${name}`);
+      await shot(page, `home-${name}-full`, true);
+    }
+    await page.context().close();
+  }
+}
 
-  const narrow = await open(360, query);
-  await audit(narrow, `360 ${name}`);
-  if (state === '' || state === 'later') await shot(narrow, `home-${name}-360`, true);
-  await narrow.context().close();
+// ---------- Step 3: start, done, undo, room sheet ----------
+
+for (const width of [390, 360]) {
+  const page = await open(width);
+  const tag = width === 390 ? '' : '-360';
+  const label = `${width} flow`;
+
+  await settle(page);
+  await tap(page, 'Start 101');
+  await expectText(page, '.upnext-label', 'Cleaning now', `${label} start`);
+  await expectText(page, '.toast', '101 started', `${label} start`);
+  await audit(page, `${label} started`);
+  await shot(page, `start-toast${tag}`);
+
+  // Undo the start: 101 is up next again and nothing is being cleaned.
+  await tap(page, 'Undo');
+  await expectText(page, '.upnext-label', 'Up next', `${label} undo start`);
+  await expectText(page, '.upnext-number', '101', `${label} undo start`);
+  await expectText(page, '.toast', 'Undone', `${label} undo start`);
+
+  // A double tap on Start must not also finish the room.
+  await settle(page);
+  await tap(page, 'Start 101');
+  await page.locator('.upnext .btn-primary').tap();
+  await expectText(page, '.upnext-label', 'Cleaning now', `${label} double tap`);
+  await expectText(page, '.progress-label', '2 of 9 done', `${label} double tap`);
+
+  // The timer runs.
+  await page.waitForTimeout(2200);
+  await expectText(page, '.timer strong', /^0:0[2-4]$/, `${label} timer`);
+
+  // While 101 is being cleaned, another room cannot be started.
+  await page.locator('.row-tap', { hasText: '104' }).tap();
+  await expectText(page, '.sheet', 'Finish 101 first', `${label} busy sheet`);
+  await page.waitForTimeout(350);
+  await audit(page, `${label} busy sheet`);
+  await shot(page, `sheet-busy${tag}`);
+  await page.locator('.scrim').tap({ position: { x: 20, y: 20 } });
+  await expectGone(page, '.sheet', `${label} scrim closes sheet`);
+
+  await tap(page, 'Done — room is clean');
+  await expectText(page, '.toast', '101 is clean', `${label} done`);
+  await expectText(page, '.toast', 'Up next: 106', `${label} done`);
+  await expectText(page, '.upnext-number', '106', `${label} done`);
+  await expectText(page, '.progress-label', '3 of 9 done', `${label} done`);
+  await audit(page, `${label} done`);
+  await shot(page, `done-toast${tag}`);
+
+  // Undo the done: 101 is being cleaned again and the timer did not reset.
+  await tap(page, 'Undo');
+  await expectText(page, '.upnext-number', '101', `${label} undo done`);
+  await expectText(page, '.upnext-label', 'Cleaning now', `${label} undo done`);
+  await expectText(page, '.timer strong', /^0:0[3-9]$/, `${label} undo done timer`);
+  await expectText(page, '.progress-label', '2 of 9 done', `${label} undo done`);
+
+  await settle(page);
+  await tap(page, 'Done — room is clean');
+
+  // Start a room out of order from its sheet.
+  await page.locator('.row-tap', { hasText: '104' }).tap();
+  await expectText(page, '.sheet', 'Start 104', `${label} room sheet`);
+  await expectText(page, '.sheet', 'Crib requested', `${label} room sheet`);
+  await audit(page, `${label} room sheet`);
+  await shot(page, `sheet-room${tag}`);
+  await tap(page, 'Close');
+  await expectGone(page, '.sheet', `${label} close button`);
+  await page.locator('.row-tap', { hasText: '104' }).tap();
+  await page.keyboard.press('Escape');
+  await expectGone(page, '.sheet', `${label} escape key`);
+  await page.locator('.row-tap', { hasText: '104' }).tap();
+  await tap(page, 'Start 104');
+  await expectGone(page, '.sheet', `${label} start from sheet`);
+  await expectText(page, '.upnext-number', '104', `${label} start from sheet`);
+  await expectText(page, '.rows', '106', `${label} start from sheet`);
+  await shot(page, `start-from-sheet${tag}`);
+
+  // The toast goes away on its own after 6 seconds.
+  await page.waitForTimeout(6500);
+  await expectGone(page, '.toast', `${label} toast timeout`);
+
+  await page.context().close();
 }
 
 await browser.close();
@@ -84,4 +187,4 @@ if (problems.length > 0) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
-console.log('no console errors, no overflow, no small tap targets');
+console.log('all checks passed: no console errors, no overflow, no small tap targets');

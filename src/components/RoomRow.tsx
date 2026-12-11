@@ -5,10 +5,10 @@ import { Chips } from './Chip';
 import { Icon } from './Icon';
 
 /** A waiting room in the "Then" list. The whole row is one tap target. */
-export function RoomRow({ room, now }: { room: Room; now: number }) {
+export function RoomRow({ room, now, onOpen }: { room: Room; now: number; onOpen: () => void }) {
   return (
     <li>
-      <button type="button" className="row row-tap">
+      <button type="button" className="row row-tap" onClick={onOpen}>
         <span className="row-num">{room.number}</span>
         <span className="row-body">
           <span className="row-title">{jobName(room)}</span>

@@ -41,3 +41,19 @@ One line per product or design decision, and why. Newest at the bottom.
 - **Main buttons sit in the card, mid-screen, not pinned to the bottom.** The card is always first, so the button is always in the same place and within thumb reach on a 6-inch phone.
 - **Simulated clock in the header.** The demo needs a visible time that can be skipped forward.
 - **`?preview=cleaning|later|waiting|alldone` in development builds only.** It lets the screenshot script photograph states before the taps that reach them exist.
+
+## Start, done and undo
+
+- **Start and Done are one tap each on the home screen.** The current app needs a detail screen for both; that is four taps and two page loads per room, fifty times a shift.
+- **No confirmation dialogs; every change shows a toast with Undo for 6 seconds.** A dialog taxes every correct tap to protect against the rare wrong one. Undo costs nothing until it is needed.
+- **Undo is a snapshot of the rooms before the change.** Putting the old list back is exact by construction, with no per-action reverse logic to get wrong.
+- **Undo never rewinds the clock.** Undoing a mistaken Done resumes the timer as if it had never stopped, so the time she spent is not lost.
+- **The toast sits at the bottom, above the tab bar.** The current app puts it at the top; Undo has to be under her thumb.
+- **The toast says what happens next ("101 is clean · Up next: 106").** She can pocket the phone without reading the list.
+- **A thin bar drains across the toast.** It shows how long Undo is still available without a number to read.
+- **The main button ignores taps for 0.6 s after it changes meaning.** Start and Done share one spot, so a double tap on Start would otherwise finish the room.
+- **Tapping a "Then" row opens a bottom sheet, not a page.** The list stays visible behind it and she keeps her place.
+- **One room at a time: the sheet shows "Finish 101 first" where Start would be.** Two running timers would make both times meaningless, and the button says why it is unavailable.
+- **Starting a room from the list scrolls the big card back into view.** The Done button is always found in the same place.
+- **Sheets close three ways: ✕, the dimmed area, Escape.** The screen behind is inert while a sheet is open, so nothing underneath can be tapped by mistake.
+- **Which sheet is open and the current toast live in the same reducer as the rooms.** One place to look for all state, as the brief asks.
