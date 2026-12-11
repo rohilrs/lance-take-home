@@ -266,3 +266,120 @@ describe('decline (guest said no)', () => {
     expect(run(started, { type: 'decline', room: 101 })).toBe(started);
   });
 });
+
+describe('report a problem while cleaning', () => {
+  // Start 101, 5 minutes in report the AC with a photo, room still usable.
+  const reported = run(
+    initialState(),
+    { type: 'start', room: 101 },
+    { type: 'tick', seconds: 300 },
+    { type: 'report', room: 101, issue: 'ac', photo: true, blocksRoom: false },
+  );
+
+  it('attaches the work order and leaves the clean running', () => {
+    expect(room(reported, 101)).toMatchObject({
+      status: 'cleaning',
+      startedAt: at(10, 52),
+      workOrder: { id: 'WO-1042', issue: 'ac', photo: true, blocksRoom: false },
+    });
+  });
+
+  it('names the work order and who was told', () => {
+    expect(reported.toast).toMatchObject({
+      title: 'Work order WO-1042 sent',
+      detail: 'Sam (maintenance) notified',
+    });
+  });
+
+  it('keeps the work order on the room after Done, and 106 is next', () => {
+    const finished = run(reported, { type: 'tick', seconds: 60 }, { type: 'done', room: 101 });
+    expect(room(finished, 101)).toMatchObject({
+      status: 'done',
+      doneKind: 'clean',
+      elapsedBefore: 360,
+      workOrder: { id: 'WO-1042' },
+    });
+    expect(orderQueue(finished.rooms, finished.now).upNext?.number).toBe(106);
+  });
+
+  it('is undone exactly, and the clean is still running', () => {
+    const undone = run(reported, { type: 'undo' });
+    expect(room(undone, 101).workOrder).toBeUndefined();
+    expect(room(undone, 101)).toMatchObject({ status: 'cleaning', startedAt: at(10, 52) });
+  });
+
+  it('gives the number back after Undo, and the next report a new one', () => {
+    const again = run(
+      reported,
+      { type: 'undo' },
+      { type: 'report', room: 101, issue: 'leak', photo: false, blocksRoom: false },
+    );
+    expect(room(again, 101).workOrder?.id).toBe('WO-1042');
+    const second = run(reported, {
+      type: 'report',
+      room: 106,
+      issue: 'tv',
+      photo: false,
+      blocksRoom: false,
+    });
+    expect(room(second, 106).workOrder?.id).toBe('WO-1043');
+  });
+
+  it('blocking the room mid-clean stops the timer and takes it off her list', () => {
+    const blocked = run(
+      initialState(),
+      { type: 'start', room: 101 },
+      { type: 'tick', seconds: 300 },
+      { type: 'report', room: 101, issue: 'leak', photo: false, blocksRoom: true },
+    );
+    expect(room(blocked, 101)).toMatchObject({
+      status: 'done',
+      doneKind: 'blocked',
+      doneAt: at(10, 57),
+      elapsedBefore: 300,
+    });
+    expect(room(blocked, 101).startedAt).toBeUndefined();
+    expect(blocked.toast).toMatchObject({
+      title: '101 blocked · WO-1042 sent',
+      detail: 'Sam (maintenance) notified',
+    });
+    expect(orderQueue(blocked.rooms, blocked.now).upNext?.number).toBe(106);
+  });
+});
+
+describe('report a problem before starting', () => {
+  it('keeps a usable room in the same place in the queue', () => {
+    const state = run(initialState(), {
+      type: 'report',
+      room: 106,
+      issue: 'lights',
+      photo: false,
+      blocksRoom: false,
+    });
+    expect(room(state, 106)).toMatchObject({ status: 'todo', workOrder: { issue: 'lights' } });
+    const queue = orderQueue(state.rooms, state.now);
+    expect([queue.upNext!, ...queue.then].map((r) => r.number)).toEqual([
+      101, 106, 104, 110, 105, 107, 108,
+    ]);
+  });
+
+  it('moves an unusable room to done as blocked', () => {
+    const state = run(initialState(), {
+      type: 'report',
+      room: 106,
+      issue: 'toilet',
+      photo: false,
+      blocksRoom: true,
+    });
+    expect(room(state, 106)).toMatchObject({ status: 'done', doneKind: 'blocked' });
+    expect(orderQueue(state.rooms, state.now).done.map((r) => r.number)).toEqual([106, 103, 102]);
+    expect(run(state, { type: 'undo' }).rooms).toBe(SEED_ROOMS);
+  });
+
+  it('does nothing for a finished room', () => {
+    const state = initialState();
+    expect(
+      run(state, { type: 'report', room: 102, issue: 'ac', photo: false, blocksRoom: false }),
+    ).toBe(state);
+  });
+});

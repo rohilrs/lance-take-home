@@ -262,6 +262,118 @@ for (const width of [390, 360]) {
   await page.context().close();
 }
 
+// ---------- Step 5: report a problem ----------
+
+for (const width of [390, 360]) {
+  const page = await open(width);
+  const tag = width === 390 ? '' : '-360';
+  const label = `${width} report`;
+  const tile = (name) => page.locator('.sheet .tile, .sheet .option', { hasText: name }).tap();
+  const seconds = async () => {
+    const [m, sec] = (await page.locator('.timer strong').textContent()).split(':').map(Number);
+    return m * 60 + sec;
+  };
+
+  // The first "done when" path, one tap per step:
+  // Start 101 → Report a problem → AC/heat → photo → Yes, send → Done.
+  await settle(page);
+  await tap(page, 'Start 101');
+  await tap(page, 'Report a problem');
+  await expectText(page, '.sheet', 'Problem in 101', `${label} issues`);
+  await expectText(page, '.sheet', 'Guest came back', `${label} issues mid-clean`);
+  await page.waitForTimeout(350);
+  await audit(page, `${label} issues`);
+  await shot(page, `report-issues${tag}`);
+  await tile('AC/heat');
+  await expectText(page, '.sheet', 'AC/heat in 101', `${label} send`);
+  await expectText(page, '.sheet', 'Can a guest still stay in this room?', `${label} send`);
+  await page.waitForTimeout(350);
+  await shot(page, `report-send${tag}`);
+  await page.locator('.photo').tap();
+  await expectText(page, '.photo', 'Photo added', `${label} photo`);
+  await page.waitForTimeout(1200);
+  await audit(page, `${label} send with photo`);
+  await shot(page, `report-photo${tag}`);
+  const before = await seconds();
+  await tap(page, 'Yes, send to maintenance');
+  await expectGone(page, '.sheet', `${label} sent`);
+  await expectText(page, '.toast', 'Work order WO-1042 sent', `${label} sent`);
+  await expectText(page, '.toast', 'Sam (maintenance) notified', `${label} sent`);
+  await expectText(page, '.upnext-label', 'Cleaning now', `${label} still cleaning`);
+  await expectText(page, '.upnext .chips', 'AC/heat reported', `${label} wrench chip on card`);
+  const after = await seconds();
+  if (!(before >= 1 && after >= before)) {
+    problems.push(`${label}: timer should keep running through a report (was ${before}s, now ${after}s)`);
+  }
+  await audit(page, `${label} sent`);
+  await shot(page, `report-sent${tag}`);
+  await tap(page, 'Done — room is clean');
+  await expectText(page, '.upnext-number', '106', `${label} done → 106 up next`);
+  await expectText(page, '.upnext-label', 'Up next', `${label} done → 106 up next`);
+  await expectText(page, '.row-done', 'AC/heat reported', `${label} wrench chip in Done today`);
+
+  // Undo after sending a report takes the work order off again.
+  await settle(page);
+  await tap(page, 'Start 106');
+  await tap(page, 'Report a problem');
+  await tile('TV/Wi-Fi');
+  await tap(page, 'Yes, send to maintenance');
+  await expectText(page, '.toast', 'WO-1043', `${label} second number`);
+  await tap(page, 'Undo');
+  await expectText(page, '.upnext-label', 'Cleaning now', `${label} undo report`);
+  if ((await page.locator('.upnext .chips', { hasText: 'reported' }).count()) > 0) {
+    problems.push(`${label}: Undo should remove the wrench chip`);
+  }
+
+  // Guest came back mid-clean: the room is paused and comes back in 30 minutes.
+  await tap(page, 'Report a problem');
+  await tile('Guest came back');
+  await expectText(page, '.toast', '106 moved to later', `${label} guest came back`);
+  await expectText(page, '.upnext-label', 'Up next', `${label} guest came back`);
+  await expectText(page, '.upnext-number', '104', `${label} guest came back`);
+  await expectText(page, '.row:has(.btn-small)', 'Guest came back', `${label} guest came back`);
+  await page.locator('.scroll').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await shot(page, `report-guest-back${tag}`);
+  await page.locator('.scroll').evaluate((el) => el.scrollTo(0, 0));
+
+  // From Can't clean → Something's broken, with the back arrow at each step,
+  // then block the room.
+  await tap(page, "Can't get in / can't clean");
+  await tile("Something's broken");
+  await expectText(page, '.sheet', 'Problem in 104', `${label} via cant`);
+  if ((await page.locator('.sheet', { hasText: 'Guest came back' }).count()) > 0) {
+    problems.push(`${label}: "Guest came back" is only for a room being cleaned`);
+  }
+  await tile('Toilet/drain');
+  await tap(page, 'Back');
+  await expectText(page, '.sheet', "What's wrong?", `${label} back to issues`);
+  await tap(page, 'Back');
+  await expectText(page, '.sheet', "Can't clean 104", `${label} back to cant`);
+  await tile("Something's broken");
+  await tile('Leak/water');
+  await tap(page, 'No, block room & send');
+  // 101 still holds WO-1042; the undone report on 106 gave its number back.
+  await expectText(page, '.toast', '104 blocked · WO-1043 sent', `${label} blocked`);
+  await expectText(page, '.toast', 'Sam (maintenance) notified', `${label} blocked`);
+  await expectText(page, '.upnext-number', '110', `${label} blocked`);
+  await expectText(page, '.row-done', 'Blocked · maintenance called', `${label} blocked`);
+  await expectText(page, '.row-done', 'Leak/water reported', `${label} blocked`);
+  await page.locator('.scroll').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await shot(page, `report-blocked${tag}`);
+  await tap(page, 'Undo');
+  await expectText(page, '.upnext-number', '104', `${label} undo block`);
+
+  // A usable room reported before starting stays up next, with the chip.
+  await tap(page, "Can't get in / can't clean");
+  await tile("Something's broken");
+  await tile('Something else');
+  await tap(page, 'Yes, send to maintenance');
+  await expectText(page, '.upnext-number', '104', `${label} usable, not started`);
+  await expectText(page, '.upnext .chips', 'Problem reported', `${label} usable, not started`);
+
+  await page.context().close();
+}
+
 await browser.close();
 
 if (problems.length > 0) {

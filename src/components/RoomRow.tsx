@@ -1,5 +1,12 @@
 import type { Room } from '../data';
-import { DONE_LABEL, SNOOZE_LABEL, chipsFor, jobName, plannedLabel } from '../labels';
+import {
+  DONE_LABEL,
+  SNOOZE_LABEL,
+  chipsFor,
+  jobName,
+  plannedLabel,
+  workOrderChip,
+} from '../labels';
 import { formatTime } from '../time';
 import { Chips } from './Chip';
 import { Icon } from './Icon';
@@ -22,6 +29,7 @@ export function RoomRow({ room, now, onOpen }: { room: Room; now: number; onOpen
 
 /** A snoozed room in "Come back later": why it was skipped and when it returns. */
 export function LaterRow({ room, onTryNow }: { room: Room; onTryNow: () => void }) {
+  const wrench = workOrderChip(room);
   return (
     <li className="row">
       <span className="row-num">{room.number}</span>
@@ -32,6 +40,7 @@ export function LaterRow({ room, onTryNow }: { room: Room; onTryNow: () => void 
         {room.snoozeUntil !== undefined && (
           <span className="row-sub">Back at {formatTime(room.snoozeUntil)}</span>
         )}
+        {wrench && <Chips chips={[wrench]} />}
       </span>
       <button type="button" className="btn btn-small" onClick={onTryNow}>
         Try now
@@ -43,6 +52,7 @@ export function LaterRow({ room, onTryNow }: { room: Room; onTryNow: () => void 
 /** A finished room in "Done today". */
 export function DoneRow({ room }: { room: Room }) {
   const kind = room.doneKind ?? 'clean';
+  const wrench = workOrderChip(room);
   return (
     <li className="row row-done">
       <span className="row-num">{room.number}</span>
@@ -52,6 +62,7 @@ export function DoneRow({ room }: { room: Room }) {
           {DONE_LABEL[kind]}
         </span>
         {room.doneAt !== undefined && <time className="row-sub">{formatTime(room.doneAt)}</time>}
+        {wrench && <Chips chips={[wrench]} />}
       </span>
     </li>
   );

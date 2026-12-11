@@ -1,4 +1,4 @@
-import type { DoneKind, Room, SnoozeReason } from './data';
+import type { DoneKind, IssueKind, Room, SnoozeReason } from './data';
 import type { IconName } from './components/Icon';
 import { isGuestOut } from './queue';
 import { HOUR, formatTime } from './time';
@@ -28,6 +28,22 @@ export const DONE_LABEL: Record<DoneKind, string> = {
   declined: 'Guest declined service',
   blocked: 'Blocked · maintenance called',
 };
+
+export const ISSUE_LABEL: Record<IssueKind, string> = {
+  ac: 'AC/heat',
+  leak: 'Leak/water',
+  toilet: 'Toilet/drain',
+  lights: 'Lights/power',
+  tv: 'TV/Wi-Fi',
+  other: 'Something else',
+};
+
+/** The wrench chip a room carries, wherever it appears, once a problem is reported. */
+export function workOrderChip(room: Room): ChipInfo | null {
+  if (!room.workOrder) return null;
+  const what = room.workOrder.issue === 'other' ? 'Problem' : ISSUE_LABEL[room.workOrder.issue];
+  return { tone: 'neutral', icon: 'wrench', text: `${what} reported` };
+}
 
 /** "Checkout clean · King" */
 export function jobName(room: Room): string {
@@ -79,6 +95,9 @@ export function chipsFor(room: Room, now: number): ChipInfo[] {
   if (room.status === 'snoozed' && room.snoozeReason) {
     chips.push({ tone: 'neutral', icon: 'repeat', text: `Was: ${SNOOZE_LABEL[room.snoozeReason]}` });
   }
+
+  const wrench = workOrderChip(room);
+  if (wrench) chips.push(wrench);
 
   return chips;
 }

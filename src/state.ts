@@ -1,12 +1,24 @@
-import { SEED_ROOMS, SHIFT_NOW, SUPERVISOR, type Room, type SnoozeReason } from './data';
+import {
+  MAINTENANCE,
+  SEED_ROOMS,
+  SHIFT_NOW,
+  SUPERVISOR,
+  type IssueKind,
+  type Room,
+  type SnoozeReason,
+} from './data';
 import { elapsedSeconds, orderQueue, snoozeUntil, type SnoozeOption } from './queue';
 import { formatTime } from './time';
 
 /** Which bottom sheet is open. */
-export type Sheet =
+export type Sheet = (
   | { kind: 'room'; room: number }
-  /** `viaRoom`: opened from the room sheet, so the back arrow returns there. */
-  | { kind: 'cant'; room: number; step: 'why' | 'when'; viaRoom: boolean };
+  | { kind: 'cant'; room: number; step: 'why' | 'when' }
+  | { kind: 'report'; room: number; step: 'what' | 'send'; issue?: IssueKind; photo: boolean }
+) & {
+  /** The sheet the back arrow returns to. Without one, back closes the sheet. */
+  back?: Sheet;
+};
 
 export interface Toast {
   id: number;
@@ -32,6 +44,7 @@ export type Action =
   | { type: 'done'; room: number }
   | { type: 'snooze'; room: number; reason: SnoozeReason; option: SnoozeOption }
   | { type: 'decline'; room: number }
+  | { type: 'report'; room: number; issue: IssueKind; photo: boolean; blocksRoom: boolean }
   | { type: 'undo' }
   | { type: 'dismissToast'; id: number }
   | { type: 'openSheet'; sheet: Sheet }
@@ -59,6 +72,12 @@ function change(state: State, rooms: Room[], title: string, detail?: string): St
 
 function replaceRoom(rooms: Room[], next: Room): Room[] {
   return rooms.map((room) => (room.number === next.number ? next : room));
+}
+
+/** Work orders are numbered from WO-1042. Derived from the rooms, so Undo gives the number back. */
+function nextWorkOrderId(rooms: Room[]): string {
+  const used = rooms.map((room) => Number(room.workOrder?.id.replace('WO-', '') ?? 0));
+  return `WO-${Math.max(1041, ...used) + 1}`;
 }
 
 /** "Up next: 106", so the toast answers "what now?" before she looks up. */
@@ -137,6 +156,40 @@ export function reducer(state: State, action: Action): State {
       };
       const rooms = replaceRoom(state.rooms, declined);
       return change(state, rooms, `${room.number}: no service today`, whatsNext(rooms, state.now));
+    }
+
+    case 'report': {
+      const room = state.rooms.find((candidate) => candidate.number === action.room);
+      if (!room || room.status === 'done') return state;
+      const workOrder = {
+        id: nextWorkOrderId(state.rooms),
+        issue: action.issue,
+        photo: action.photo,
+        blocksRoom: action.blocksRoom,
+      };
+      // Usable room: nothing else changes, and a running timer keeps running.
+      // Unusable room: it leaves her list as blocked, whatever it was doing.
+      const reported: Room = action.blocksRoom
+        ? {
+            ...room,
+            workOrder,
+            status: 'done',
+            doneAt: state.now,
+            doneKind: 'blocked',
+            elapsedBefore: elapsedSeconds(room, state.now) || undefined,
+            startedAt: undefined,
+            snoozeUntil: undefined,
+            snoozeReason: undefined,
+          }
+        : { ...room, workOrder };
+      return change(
+        state,
+        replaceRoom(state.rooms, reported),
+        action.blocksRoom
+          ? `${room.number} blocked · ${workOrder.id} sent`
+          : `Work order ${workOrder.id} sent`,
+        `${MAINTENANCE} (maintenance) notified`,
+      );
     }
 
     case 'undo': {

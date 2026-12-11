@@ -763,6 +763,88 @@ button:focus-visible {
   color: var(--ink-2);
 }
 
+.tiles-compact .tile {
+  min-height: 96px;
+  padding: 14px;
+}
+
+.sheet-or {
+  margin: 16px 0 8px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.option-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.option-stack {
+  display: grid;
+  gap: 1px;
+}
+
+.sheet-question {
+  margin-top: 20px;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.sheet-question + .sheet-actions {
+  margin-top: 12px;
+}
+
+/* The pretend camera: one tap adds a photo, another removes it. */
+.photo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 16px;
+  border: 1.5px dashed var(--ink-3);
+  border-radius: var(--radius-card);
+  background: var(--fill);
+  text-align: left;
+  cursor: pointer;
+}
+
+.photo-on {
+  border-style: solid;
+  border-color: var(--green);
+  background: var(--green-bg);
+}
+
+.photo-on > .icon {
+  color: var(--green);
+}
+
+.photo-text {
+  flex: 1;
+  display: grid;
+  gap: 1px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.photo-text strong {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.photo-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #8fa3ad, #46545c);
+  color: #fff;
+}
+
 .tile:active,
 .option:active {
   background: var(--fill);
@@ -775,6 +857,7 @@ button:focus-visible {
 
 .option {
   display: flex;
+  width: 100%;
   align-items: center;
   justify-content: space-between;
   gap: 12px;

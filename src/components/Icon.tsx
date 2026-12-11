@@ -75,6 +75,40 @@ const PATHS = {
       <path d="M9 9l6 6M15 9l-6 6" />
     </>
   ),
+  snow: <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" />,
+  drop: <path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z" />,
+  toilet: (
+    <>
+      <path d="M7 3h4v8H7z" />
+      <path d="M7 11h11a5 5 0 0 1-5 5h-2a4 4 0 0 1-4-4z" />
+      <path d="M10 16v5h5v-5" />
+    </>
+  ),
+  bulb: (
+    <>
+      <path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" />
+      <path d="M9.5 19h5M10.5 21.5h3" />
+    </>
+  ),
+  tv: (
+    <>
+      <rect x="3" y="5" width="18" height="12" rx="2" />
+      <path d="M8 21h8" />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.4c-.7.4-1.2 1-1.2 1.8" />
+      <path d="M12 16.6v.2" />
+    </>
+  ),
+  camera: (
+    <>
+      <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
   list: <path d="M3 7l2 2 4-4M3 17l2 2 4-4M13 7h8M13 17h8" />,
 } satisfies Record<string, ReactNode>;
 

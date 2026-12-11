@@ -91,3 +91,21 @@ describe('other chips', () => {
     ]);
   });
 });
+
+describe('wrench chip', () => {
+  const workOrder = { id: 'WO-1042', issue: 'ac' as const, photo: false, blocksRoom: false };
+
+  it('is added to a room with a reported problem', () => {
+    const chips = chipsFor({ ...stayover, workOrder }, at(10, 52));
+    expect(chips.at(-1)).toEqual({ tone: 'neutral', icon: 'wrench', text: 'AC/heat reported' });
+  });
+
+  it('reads "Problem reported" for something else', () => {
+    const chips = chipsFor({ ...stayover, workOrder: { ...workOrder, issue: 'other' } }, at(10, 52));
+    expect(chips.at(-1)?.text).toBe('Problem reported');
+  });
+
+  it('is absent when nothing was reported', () => {
+    expect(chipsFor(stayover, at(10, 52)).some((chip) => chip.icon === 'wrench')).toBe(false);
+  });
+});

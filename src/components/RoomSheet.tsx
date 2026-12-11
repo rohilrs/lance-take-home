@@ -11,13 +11,14 @@ interface Props {
   busyWith: Room | null;
   onStart: () => void;
   onCantClean: () => void;
+  onBack: () => void;
   onClose: () => void;
 }
 
 /** Opened by tapping a row in "Then": the same facts and buttons as the big card. */
-export function RoomSheet({ room, now, busyWith, onStart, onCantClean, onClose }: Props) {
+export function RoomSheet({ room, now, busyWith, onStart, onCantClean, onBack, onClose }: Props) {
   return (
-    <Sheet title={`Room ${room.number}`} onClose={onClose}>
+    <Sheet title={`Room ${room.number}`} onBack={onBack} onClose={onClose}>
       <p className="sheet-job">{jobLabel(room)}</p>
       <Chips chips={chipsFor(room, now)} />
       {room.note && (

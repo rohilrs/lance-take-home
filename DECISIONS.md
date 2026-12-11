@@ -72,3 +72,17 @@ One line per product or design decision, and why. Newest at the bottom.
 - **"Try now" opens the room's sheet with Start and Can't clean; it changes nothing by itself.** She is at the door and needs both answers one tap away, whichever way the knock goes.
 - **A room snoozed mid-clean keeps the minutes already spent.** The timer resumes from there, so the recorded time is honest.
 - **Every sheet has a back arrow and an ✕.** Back goes one step back (time options → tiles → room sheet); on a first step it closes the sheet.
+
+## Report a problem
+
+- **Reporting never stops the clean.** The timer keeps running behind the sheet and after sending; a broken TV should not cost her the room she is halfway through.
+- **Six icon tiles, no typing, no category tree.** Maintenance needs to know which trade to send; the six tiles cover that, and "Something else" catches the rest.
+- **One question decides everything else: "Can a guest still stay in this room?"** It is the only judgement she is better placed to make than anyone, and it replaces a priority picker.
+- **"Yes, send" leaves the room exactly where it was.** A usable room with a dripping tap is still a room to clean.
+- **"No, block room & send" takes the room off her list as "Blocked · maintenance called".** It also stops a running timer; she cannot finish a room nobody can stay in.
+- **The photo is optional and one tap.** Requiring it would block the report when her hands are full; the demo uses a pretend thumbnail.
+- **The toast names the work order and the person ("WO-1042 sent · Sam (maintenance) notified").** She can quote the number if front desk asks, and knows the loop is closed.
+- **A wrench chip follows the room everywhere: the big card, the lists, Done today.** Anyone looking at the room later sees it has an open problem.
+- **"Guest came back" lives on the same sheet, only while a room is being cleaned.** It is the other reason to stop mid-clean, and it sits under "Nothing broken?" so it is not mistaken for a fault.
+- **Work-order numbers are derived from the rooms, not from a counter.** Undo gives the number back, so "exact previous state" holds for the number too.
+- **"Something's broken" under Can't clean opens the same report flow.** One flow to learn, reachable from both places a fault is found.

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import { CantCleanSheet } from './components/CantCleanSheet';
 import { Header } from './components/Header';
 import { DoneRow, LaterRow, RoomRow } from './components/RoomRow';
+import { ReportSheet } from './components/ReportSheet';
 import { RoomSheet } from './components/RoomSheet';
 import { TabBar } from './components/TabBar';
 import { Toast } from './components/Toast';
@@ -57,6 +58,8 @@ export default function App() {
   const openSheet = useCallback((sheet: Sheet) => dispatch({ type: 'openSheet', sheet }), []);
 
   const sheet = state.sheet;
+  // Back goes to the sheet this one was opened from, or closes it on a first step.
+  const goBack = () => (sheet?.back ? openSheet(sheet.back) : closeSheet());
   const sheetRoom = sheet ? state.rooms.find((room) => room.number === sheet.room) : undefined;
 
   return (
@@ -72,8 +75,9 @@ export default function App() {
               now={state.now}
               onStart={() => dispatch({ type: 'start', room: focus.number })}
               onDone={() => dispatch({ type: 'done', room: focus.number })}
-              onCantClean={() =>
-                openSheet({ kind: 'cant', room: focus.number, step: 'why', viaRoom: false })
+              onCantClean={() => openSheet({ kind: 'cant', room: focus.number, step: 'why' })}
+              onReport={() =>
+                openSheet({ kind: 'report', room: focus.number, step: 'what', photo: false })
               }
             />
           ) : (
@@ -146,7 +150,8 @@ export default function App() {
           now={state.now}
           busyWith={queue.current}
           onStart={() => dispatch({ type: 'start', room: sheet.room })}
-          onCantClean={() => openSheet({ kind: 'cant', room: sheet.room, step: 'why', viaRoom: true })}
+          onCantClean={() => openSheet({ kind: 'cant', room: sheet.room, step: 'why', back: sheet })}
+          onBack={goBack}
           onClose={closeSheet}
         />
       )}
@@ -159,17 +164,41 @@ export default function App() {
           onDoNotDisturb={() =>
             dispatch({ type: 'snooze', room: sheet.room, reason: 'dnd', option: '30min' })
           }
-          onGuestInside={() => openSheet({ ...sheet, step: 'when' })}
+          onGuestInside={() => openSheet({ ...sheet, step: 'when', back: sheet })}
           onComeBack={(option) =>
             dispatch({ type: 'snooze', room: sheet.room, reason: 'guest-inside', option })
           }
           onGuestSaidNo={() => dispatch({ type: 'decline', room: sheet.room })}
-          onBroken={() => undefined}
-          onBack={() => {
-            if (sheet.step === 'when') openSheet({ ...sheet, step: 'why' });
-            else if (sheet.viaRoom) openSheet({ kind: 'room', room: sheet.room });
-            else closeSheet();
+          onBroken={() =>
+            openSheet({ kind: 'report', room: sheet.room, step: 'what', photo: false, back: sheet })
+          }
+          onBack={goBack}
+          onClose={closeSheet}
+        />
+      )}
+
+      {sheet?.kind === 'report' && sheetRoom && (
+        <ReportSheet
+          room={sheetRoom}
+          step={sheet.step}
+          issue={sheet.issue}
+          photo={sheet.photo}
+          onPickIssue={(issue) => openSheet({ ...sheet, step: 'send', issue, back: sheet })}
+          onTogglePhoto={() => openSheet({ ...sheet, photo: !sheet.photo })}
+          onSend={(blocksRoom) => {
+            if (!sheet.issue) return;
+            dispatch({
+              type: 'report',
+              room: sheet.room,
+              issue: sheet.issue,
+              photo: sheet.photo,
+              blocksRoom,
+            });
           }}
+          onGuestCameBack={() =>
+            dispatch({ type: 'snooze', room: sheet.room, reason: 'guest-back', option: '30min' })
+          }
+          onBack={goBack}
           onClose={closeSheet}
         />
       )}
