@@ -7,7 +7,7 @@ import {
   type Room,
   type SnoozeReason,
 } from './data';
-import { elapsedSeconds, orderQueue, snoozeUntil, type SnoozeOption } from './queue';
+import { elapsedSeconds, isWaiting, orderQueue, snoozeUntil, type SnoozeOption } from './queue';
 import { formatTime } from './time';
 
 /** Which bottom sheet is open. */
@@ -15,6 +15,7 @@ export type Sheet = (
   | { kind: 'room'; room: number }
   | { kind: 'cant'; room: number; step: 'why' | 'when' }
   | { kind: 'report'; room: number; step: 'what' | 'send'; issue?: IssueKind; photo: boolean }
+  | { kind: 'demo' }
 ) & {
   /** The sheet the back arrow returns to. Without one, back closes the sheet. */
   back?: Sheet;
@@ -45,6 +46,8 @@ export type Action =
   | { type: 'snooze'; room: number; reason: SnoozeReason; option: SnoozeOption }
   | { type: 'decline'; room: number }
   | { type: 'report'; room: number; issue: IssueKind; photo: boolean; blocksRoom: boolean }
+  | { type: 'skip'; seconds: number }
+  | { type: 'reset' }
   | { type: 'undo' }
   | { type: 'dismissToast'; id: number }
   | { type: 'openSheet'; sheet: Sheet }
@@ -190,6 +193,32 @@ export function reducer(state: State, action: Action): State {
           : `Work order ${workOrder.id} sent`,
         `${MAINTENANCE} (maintenance) notified`,
       );
+    }
+
+    // The two demo controls. They are not part of the housekeeper's work, so
+    // they show a plain toast with no Undo; Reset is the way back.
+    case 'skip': {
+      const now = state.now + action.seconds;
+      const back = state.rooms
+        .filter((room) => isWaiting(room, state.now) && !isWaiting(room, now))
+        .map((room) => room.number);
+      const id = state.toastCount + 1;
+      return {
+        ...state,
+        now,
+        sheet: null,
+        toast: {
+          id,
+          title: `Skipped to ${formatTime(now)}`,
+          detail: back.length > 0 ? `${back.join(', ')} back in your list` : undefined,
+        },
+        toastCount: id,
+      };
+    }
+
+    case 'reset': {
+      const id = state.toastCount + 1;
+      return { ...initialState(), toast: { id, title: 'Shift reset' }, toastCount: id };
     }
 
     case 'undo': {

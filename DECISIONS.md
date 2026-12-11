@@ -86,3 +86,12 @@ One line per product or design decision, and why. Newest at the bottom.
 - **"Guest came back" lives on the same sheet, only while a room is being cleaned.** It is the other reason to stop mid-clean, and it sits under "Nothing broken?" so it is not mistaken for a fault.
 - **Work-order numbers are derived from the rooms, not from a counter.** Undo gives the number back, so "exact previous state" holds for the number too.
 - **"Something's broken" under Can't clean opens the same report flow.** One flow to learn, reachable from both places a fault is found.
+
+## Demo controls and deploy
+
+- **The ⋯ menu holds only two demo controls, labelled "For the walkthrough only · not part of the app".** A reviewer needs to see a snoozed room return without waiting 30 minutes; nobody should mistake it for product.
+- **Skip ahead moves the simulated clock, nothing else.** Rooms come back and chips change colour because the same pure functions are asked about a later time.
+- **Skip and Reset show a plain toast with no Undo.** They are not housekeeper actions; Reset is the way back.
+- **The skip toast names the rooms that came back ("106 back in your list").** It points the eye at what just changed.
+- **GitHub Pages through an Actions workflow that runs the tests before publishing.** A push that breaks the ordering rule cannot reach the live demo.
+- **The walkthrough script is run against the production build as well as the dev server.** "No console errors" is a claim about what is deployed.

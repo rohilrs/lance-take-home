@@ -5,6 +5,8 @@ import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
 
 const baseUrl = process.argv[2] ?? 'http://localhost:5173/';
+// Pass --prod when pointing at `vite preview`: preset states exist on the dev server only.
+const prod = process.argv.includes('--prod');
 const outDir = '.shots';
 await mkdir(outDir, { recursive: true });
 
@@ -89,7 +91,7 @@ const settle = (page) => page.waitForTimeout(700);
 
 // ---------- Static states (development previews) ----------
 
-for (const state of ['', 'cleaning', 'later', 'waiting', 'alldone']) {
+for (const state of prod ? [''] : ['', 'cleaning', 'later', 'waiting', 'alldone']) {
   const name = state || 'upnext';
   const query = state ? `?preview=${state}` : '';
   for (const width of [390, 360]) {
@@ -372,6 +374,101 @@ for (const width of [390, 360]) {
   await expectText(page, '.upnext .chips', 'Problem reported', `${label} usable, not started`);
 
   await page.context().close();
+}
+
+// ---------- Step 6: demo menu, and the "done when" list end to end ----------
+
+for (const width of [390, 360]) {
+  const page = await open(width);
+  const tag = width === 390 ? '' : '-360';
+  const label = `${width} done-when`;
+  const tile = (name) => page.locator('.sheet .tile, .sheet .option', { hasText: name }).tap();
+
+  // 1. Start 101 → Report a problem → AC/heat → photo → Yes, send → Done. 106 becomes Up next.
+  await settle(page);
+  await tap(page, 'Start 101');
+  await tap(page, 'Report a problem');
+  await tile('AC/heat');
+  await page.locator('.photo').tap();
+  await tap(page, 'Yes, send to maintenance');
+  await settle(page);
+  await tap(page, 'Done — room is clean');
+  await expectText(page, '.upnext-label', 'Up next', `${label} 1`);
+  await expectText(page, '.upnext-number', '106', `${label} 1`);
+
+  // 2. 106 → Can't get in → Do Not Disturb moves it to Come back later.
+  await tap(page, "Can't get in / can't clean");
+  await tile('Do Not Disturb');
+  await expectText(page, '.toast', '106 moved to later', `${label} 2`);
+  await expectText(page, '.toast', 'Back at 11:22 AM · Jordan notified', `${label} 2`);
+  await expectText(page, '.row:has(.btn-small)', '106', `${label} 2`);
+  await expectText(page, '.upnext-number', '104', `${label} 2`);
+
+  //    ⋯ → Skip 30 min brings it back to Up next.
+  await tap(page, 'Demo menu');
+  await expectText(page, '.sheet', 'For the walkthrough only', `${label} menu`);
+  await page.waitForTimeout(350);
+  await audit(page, `${label} menu`);
+  await shot(page, `demo-menu${tag}`);
+  await tile('Skip ahead 30 minutes');
+  await expectText(page, '.clock', '11:22 AM', `${label} skip`);
+  await expectText(page, '.toast', 'Skipped to 11:22 AM', `${label} skip`);
+  await expectText(page, '.toast', '106 back in your list', `${label} skip`);
+  await expectText(page, '.upnext-number', '106', `${label} skip`);
+  await expectText(page, '.upnext .chips', 'Was: Do Not Disturb', `${label} skip`);
+  await expectGone(page, '.btn-small', `${label} skip`);
+  await audit(page, `${label} skip`);
+  await shot(page, `demo-skipped${tag}`);
+
+  // Chips follow the clock: after another hour 106's 2:00 PM arrival is under 2 hours away (red).
+  await tap(page, 'Demo menu');
+  await tile('Skip ahead 30 minutes');
+  await tap(page, 'Demo menu');
+  await tile('Skip ahead 30 minutes');
+  await expectText(page, '.clock', '12:22 PM', `${label} chips update`);
+  if ((await page.locator('.upnext .chip-red', { hasText: 'Guest arrives 2:00 PM' }).count()) !== 1) {
+    problems.push(`${label}: 106's arrival chip should be red at 12:22 PM`);
+  }
+
+  // 4. Clearing the whole queue shows "All rooms done".
+  for (let left = 6; left > 0; left -= 1) {
+    await tap(page, "Can't get in / can't clean");
+    await tile('Guest said no');
+  }
+  await expectText(page, '.empty-title', 'All rooms done', `${label} 4`);
+  await expectText(page, '.progress-label', '9 of 9 done', `${label} 4`);
+  await expectText(page, '.toast', 'All rooms done', `${label} 4`);
+  await audit(page, `${label} all done`);
+  await shot(page, `all-done${tag}`);
+  await tap(page, 'Undo');
+  await expectText(page, '.progress-label', '8 of 9 done', `${label} undo last room`);
+
+  // Reset shift returns to the 10:52 AM start.
+  await tap(page, 'Demo menu');
+  await tile('Reset shift');
+  await expectText(page, '.clock', '10:52 AM', `${label} reset`);
+  await expectText(page, '.upnext-number', '101', `${label} reset`);
+  await expectText(page, '.progress-label', '2 of 9 done', `${label} reset`);
+  await expectText(page, '.toast', 'Shift reset', `${label} reset`);
+  if ((await page.getByRole('button', { name: 'Undo' }).count()) > 0) {
+    problems.push(`${label}: Reset shift should not offer Undo`);
+  }
+
+  await page.context().close();
+}
+
+// ---------- Desktop: the app sits as a phone-shaped card ----------
+{
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text()}`));
+  await page.goto(baseUrl);
+  await page.waitForSelector('.phone');
+  const box = await page.locator('.phone').boundingBox();
+  if (Math.round(box.width) !== 430) problems.push(`desktop: phone column is ${box.width}px wide, expected 430`);
+  await page.screenshot({ path: `${outDir}/desktop.png` });
+  console.log(`saved ${outDir}/desktop.png`);
+  await context.close();
 }
 
 await browser.close();

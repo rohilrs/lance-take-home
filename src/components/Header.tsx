@@ -6,9 +6,10 @@ interface Props {
   now: number;
   doneCount: number;
   totalCount: number;
+  onMenu: () => void;
 }
 
-export function Header({ now, doneCount, totalCount }: Props) {
+export function Header({ now, doneCount, totalCount, onMenu }: Props) {
   // "1:00 PM" reads faster as "1 PM" in a line this short.
   const shiftEnd = formatTime(SHIFT_END).replace(':00', '');
   return (
@@ -26,7 +27,7 @@ export function Header({ now, doneCount, totalCount }: Props) {
             {HOUSEKEEPER.name} · {HOUSEKEEPER.floor} · shift ends {shiftEnd}
           </p>
         </div>
-        <button type="button" className="icon-btn" aria-label="Demo menu">
+        <button type="button" className="icon-btn" aria-label="Demo menu" onClick={onMenu}>
           <Icon name="more" size={22} />
         </button>
       </div>

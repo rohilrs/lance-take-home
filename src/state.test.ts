@@ -383,3 +383,39 @@ describe('report a problem before starting', () => {
     ).toBe(state);
   });
 });
+
+describe('demo controls', () => {
+  const snoozed = run(initialState(), { type: 'snooze', room: 106, reason: 'dnd', option: '30min' });
+
+  it('skip moves the clock 30 minutes and says which rooms came back', () => {
+    const skipped = run(snoozed, { type: 'skip', seconds: 1800 });
+    expect(skipped.now).toBe(at(11, 22));
+    expect(skipped.toast).toMatchObject({ title: 'Skipped to 11:22 AM', detail: '106 back in your list' });
+    expect(skipped.toast?.undo).toBeUndefined();
+    expect(orderQueue(skipped.rooms, skipped.now).later).toEqual([]);
+  });
+
+  it('skip leaves the rooms themselves untouched', () => {
+    expect(run(snoozed, { type: 'skip', seconds: 1800 }).rooms).toBe(snoozed.rooms);
+  });
+
+  it('skip names no rooms when none were due', () => {
+    const skipped = run(initialState(), { type: 'skip', seconds: 1800 });
+    expect(skipped.toast).toMatchObject({ title: 'Skipped to 11:22 AM' });
+    expect(skipped.toast?.detail).toBeUndefined();
+  });
+
+  it('reset returns to the seed rooms at 10:52 AM with nothing to undo', () => {
+    const reset = run(
+      snoozed,
+      { type: 'start', room: 101 },
+      { type: 'skip', seconds: 1800 },
+      { type: 'reset' },
+    );
+    expect(reset.rooms).toBe(SEED_ROOMS);
+    expect(reset.now).toBe(at(10, 52));
+    expect(reset.sheet).toBeNull();
+    expect(reset.toast).toMatchObject({ title: 'Shift reset' });
+    expect(run(reset, { type: 'undo' })).toBe(reset);
+  });
+});

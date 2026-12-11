@@ -850,6 +850,16 @@ button:focus-visible {
   background: var(--fill);
 }
 
+.demo-flag {
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--amber-bg);
+  color: var(--amber);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .options {
   display: grid;
   gap: 10px;

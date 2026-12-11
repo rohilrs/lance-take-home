@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import { CantCleanSheet } from './components/CantCleanSheet';
+import { DemoSheet, SKIP_SECONDS } from './components/DemoSheet';
 import { Header } from './components/Header';
 import { DoneRow, LaterRow, RoomRow } from './components/RoomRow';
 import { ReportSheet } from './components/ReportSheet';
@@ -60,13 +61,19 @@ export default function App() {
   const sheet = state.sheet;
   // Back goes to the sheet this one was opened from, or closes it on a first step.
   const goBack = () => (sheet?.back ? openSheet(sheet.back) : closeSheet());
-  const sheetRoom = sheet ? state.rooms.find((room) => room.number === sheet.room) : undefined;
+  const sheetRoom =
+    sheet && 'room' in sheet ? state.rooms.find((room) => room.number === sheet.room) : undefined;
 
   return (
     <div className="phone">
       {/* `inert` takes the screen behind an open sheet out of reach of taps, keyboard and screen readers. */}
       <div className="screen" inert={state.sheet !== null}>
-        <Header now={state.now} doneCount={queue.done.length} totalCount={state.rooms.length} />
+        <Header
+          now={state.now}
+          doneCount={queue.done.length}
+          totalCount={state.rooms.length}
+          onMenu={() => openSheet({ kind: 'demo' })}
+        />
 
         <main className="scroll" ref={scroller}>
           {focus ? (
@@ -143,6 +150,15 @@ export default function App() {
       </div>
 
       {state.toast && <Toast toast={state.toast} onUndo={undo} onDismiss={dismissToast} />}
+
+      {sheet?.kind === 'demo' && (
+        <DemoSheet
+          now={state.now}
+          onSkip={() => dispatch({ type: 'skip', seconds: SKIP_SECONDS })}
+          onReset={() => dispatch({ type: 'reset' })}
+          onClose={closeSheet}
+        />
+      )}
 
       {sheet?.kind === 'room' && sheetRoom && (
         <RoomSheet
