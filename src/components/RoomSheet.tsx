@@ -10,11 +10,12 @@ interface Props {
   /** The room being cleaned right now, if any. Only one room at a time. */
   busyWith: Room | null;
   onStart: () => void;
+  onCantClean: () => void;
   onClose: () => void;
 }
 
 /** Opened by tapping a row in "Then": the same facts and buttons as the big card. */
-export function RoomSheet({ room, now, busyWith, onStart, onClose }: Props) {
+export function RoomSheet({ room, now, busyWith, onStart, onCantClean, onClose }: Props) {
   return (
     <Sheet title={`Room ${room.number}`} onClose={onClose}>
       <p className="sheet-job">{jobLabel(room)}</p>
@@ -35,7 +36,7 @@ export function RoomSheet({ room, now, busyWith, onStart, onClose }: Props) {
             Start {room.number}
           </button>
         )}
-        <button type="button" className="btn btn-secondary">
+        <button type="button" className="btn btn-secondary" onClick={onCantClean}>
           Can't get in / can't clean
         </button>
       </div>

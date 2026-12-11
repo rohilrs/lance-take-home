@@ -57,3 +57,18 @@ One line per product or design decision, and why. Newest at the bottom.
 - **Starting a room from the list scrolls the big card back into view.** The Done button is always found in the same place.
 - **Sheets close three ways: ✕, the dimmed area, Escape.** The screen behind is inert while a sheet is open, so nothing underneath can be tapped by mistake.
 - **Which sheet is open and the current toast live in the same reducer as the rooms.** One place to look for all state, as the brief asks.
+
+## Can't clean (the new feature)
+
+- **"Can't get in / can't clean" is the second button on every room, not under "More actions".** It happens several times a shift; today it ends as a typed note that nobody acts on.
+- **Four large tiles in a 2×2 grid, no typing.** The four cases cover nearly every blocked room, and each tile is big enough to hit without aiming.
+- **Each tile carries a one-line hint of what will happen ("Back in 30 min").** She knows the result before tapping, which is what makes skipping the confirmation safe.
+- **Do Not Disturb is one tap: snooze 30 minutes.** A sign on the door needs no decision from her; a fixed, short retry is what a supervisor would say anyway.
+- **Guest is inside asks one more question: 30 min, 1 hour, or last thing before I leave.** She has just spoken to the guest and knows which it is. Each option shows the clock time it means.
+- **"Last thing before I leave" is 12:30 PM, 30 minutes before the shift ends.** It leaves time for one stayover refresh; the option is hidden once 12:30 has passed.
+- **Guest said no moves the room to Done as "Guest declined service".** It counts toward her progress, because she is finished with it, but is labelled differently from a cleaned room.
+- **The toast names the supervisor ("Jordan notified").** She does not have to radio or message anyone, and knows she does not have to.
+- **Snoozed rooms sit in their own "Come back later" list with the reason and the return time.** She can see nothing was lost, and why each room is there.
+- **"Try now" opens the room's sheet with Start and Can't clean; it changes nothing by itself.** She is at the door and needs both answers one tap away, whichever way the knock goes.
+- **A room snoozed mid-clean keeps the minutes already spent.** The timer resumes from there, so the recorded time is honest.
+- **Every sheet has a back arrow and an ✕.** Back goes one step back (time options → tiles → room sheet); on a first step it closes the sheet.

@@ -11,6 +11,7 @@ interface Props {
   now: number;
   onStart: () => void;
   onDone: () => void;
+  onCantClean: () => void;
 }
 
 /** Taps on the main button are ignored for this long after it changes meaning. */
@@ -19,7 +20,7 @@ const DOUBLE_TAP_MS = 600;
 // The one card that answers "what do I do now?". It has two faces: the next
 // room to start, and the room being cleaned. Same place, same size, so her
 // thumb never has to hunt for the main button.
-export function UpNextCard({ room, now, onStart, onDone }: Props) {
+export function UpNextCard({ room, now, onStart, onDone, onCantClean }: Props) {
   const cleaning = room.status === 'cleaning';
 
   // Start and Done share one spot on the screen, so a double tap on Start
@@ -68,7 +69,7 @@ export function UpNextCard({ room, now, onStart, onDone }: Props) {
         <button type="button" className="btn btn-primary" onClick={onPrimary}>
           {cleaning ? 'Done — room is clean' : `Start ${room.number}`}
         </button>
-        <button type="button" className="btn btn-secondary">
+        <button type="button" className="btn btn-secondary" onClick={cleaning ? undefined : onCantClean}>
           {cleaning ? 'Report a problem' : "Can't get in / can't clean"}
         </button>
       </div>

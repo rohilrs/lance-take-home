@@ -21,7 +21,7 @@ export function RoomRow({ room, now, onOpen }: { room: Room; now: number; onOpen
 }
 
 /** A snoozed room in "Come back later": why it was skipped and when it returns. */
-export function LaterRow({ room }: { room: Room }) {
+export function LaterRow({ room, onTryNow }: { room: Room; onTryNow: () => void }) {
   return (
     <li className="row">
       <span className="row-num">{room.number}</span>
@@ -33,7 +33,7 @@ export function LaterRow({ room }: { room: Room }) {
           <span className="row-sub">Back at {formatTime(room.snoozeUntil)}</span>
         )}
       </span>
-      <button type="button" className="btn btn-small">
+      <button type="button" className="btn btn-small" onClick={onTryNow}>
         Try now
       </button>
     </li>

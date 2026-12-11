@@ -721,6 +721,82 @@ button:focus-visible {
   margin-top: 18px;
 }
 
+.sheet-lead {
+  margin-bottom: 14px;
+  font-size: 17px;
+  color: var(--ink-2);
+}
+
+/* Four big targets in a 2×2 grid: readable at arm's length, hittable with a gloved thumb. */
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tile {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 4px;
+  min-height: 124px;
+  padding: 16px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tile .icon {
+  margin-bottom: 8px;
+}
+
+.tile strong {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tile span {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.tile:active,
+.option:active {
+  background: var(--fill);
+}
+
+.options {
+  display: grid;
+  gap: 10px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 0 18px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  font-size: 17px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.option-time {
+  flex: none;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;

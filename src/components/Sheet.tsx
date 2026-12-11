@@ -4,13 +4,14 @@ import { Icon } from './Icon';
 interface Props {
   title: string;
   onClose: () => void;
-  /** Shown as a back arrow when the sheet has a previous step. */
+  /** Where the back arrow goes. Without a previous step it closes the sheet. */
   onBack?: () => void;
   children: ReactNode;
 }
 
 // A bottom sheet keeps the list visible behind it, so she never loses her
-// place. Three ways out: the ✕, the dimmed area, or the Escape key.
+// place. Every sheet has a back arrow and an ✕, and also closes on a tap on
+// the dimmed area or the Escape key.
 export function Sheet({ title, onClose, onBack, children }: Props) {
   const panel = useRef<HTMLDivElement>(null);
 
@@ -35,11 +36,9 @@ export function Sheet({ title, onClose, onBack, children }: Props) {
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={panel}>
         <div className="sheet-handle" aria-hidden="true" />
         <div className="sheet-head">
-          {onBack && (
-            <button type="button" className="icon-btn" aria-label="Back" onClick={onBack}>
-              <Icon name="left" size={22} />
-            </button>
-          )}
+          <button type="button" className="icon-btn" aria-label="Back" onClick={onBack ?? onClose}>
+            <Icon name="left" size={22} />
+          </button>
           <h2>{title}</h2>
           <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
             <Icon name="close" size={20} />

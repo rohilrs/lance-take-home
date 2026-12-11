@@ -1,8 +1,12 @@
-import { SEED_ROOMS, SHIFT_NOW, type Room } from './data';
-import { elapsedSeconds, orderQueue } from './queue';
+import { SEED_ROOMS, SHIFT_NOW, SUPERVISOR, type Room, type SnoozeReason } from './data';
+import { elapsedSeconds, orderQueue, snoozeUntil, type SnoozeOption } from './queue';
+import { formatTime } from './time';
 
 /** Which bottom sheet is open. */
-export type Sheet = { kind: 'room'; room: number };
+export type Sheet =
+  | { kind: 'room'; room: number }
+  /** `viaRoom`: opened from the room sheet, so the back arrow returns there. */
+  | { kind: 'cant'; room: number; step: 'why' | 'when'; viaRoom: boolean };
 
 export interface Toast {
   id: number;
@@ -26,6 +30,8 @@ export type Action =
   | { type: 'tick'; seconds: number }
   | { type: 'start'; room: number }
   | { type: 'done'; room: number }
+  | { type: 'snooze'; room: number; reason: SnoozeReason; option: SnoozeOption }
+  | { type: 'decline'; room: number }
   | { type: 'undo' }
   | { type: 'dismissToast'; id: number }
   | { type: 'openSheet'; sheet: Sheet }
@@ -95,6 +101,42 @@ export function reducer(state: State, action: Action): State {
       };
       const rooms = replaceRoom(state.rooms, finished);
       return change(state, rooms, `${room.number} is clean`, whatsNext(rooms, state.now));
+    }
+
+    case 'snooze': {
+      const room = state.rooms.find((candidate) => candidate.number === action.room);
+      if (!room || room.status === 'done') return state;
+      const until = snoozeUntil(action.option, state.now);
+      const snoozed: Room = {
+        ...room,
+        status: 'snoozed',
+        snoozeUntil: until,
+        snoozeReason: action.reason,
+        // A room snoozed mid-clean keeps the time already spent on it.
+        elapsedBefore: elapsedSeconds(room, state.now) || undefined,
+        startedAt: undefined,
+      };
+      return change(
+        state,
+        replaceRoom(state.rooms, snoozed),
+        `${room.number} moved to later`,
+        `Back at ${formatTime(until)} · ${SUPERVISOR} notified`,
+      );
+    }
+
+    case 'decline': {
+      const room = state.rooms.find((candidate) => candidate.number === action.room);
+      if (!room || (room.status !== 'todo' && room.status !== 'snoozed')) return state;
+      const declined: Room = {
+        ...room,
+        status: 'done',
+        doneAt: state.now,
+        doneKind: 'declined',
+        snoozeUntil: undefined,
+        snoozeReason: undefined,
+      };
+      const rooms = replaceRoom(state.rooms, declined);
+      return change(state, rooms, `${room.number}: no service today`, whatsNext(rooms, state.now));
     }
 
     case 'undo': {

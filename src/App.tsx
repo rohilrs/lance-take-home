@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
+import { CantCleanSheet } from './components/CantCleanSheet';
 import { Header } from './components/Header';
 import { DoneRow, LaterRow, RoomRow } from './components/RoomRow';
 import { RoomSheet } from './components/RoomSheet';
@@ -7,7 +8,7 @@ import { Toast } from './components/Toast';
 import { EmptyCard, UpNextCard } from './components/UpNextCard';
 import { PREVIEWS } from './preview';
 import { orderQueue } from './queue';
-import { initialState, reducer, type State } from './state';
+import { initialState, reducer, type Sheet, type State } from './state';
 import { formatTime } from './time';
 
 function init(): State {
@@ -53,10 +54,10 @@ export default function App() {
   const dismissToast = useCallback((id: number) => dispatch({ type: 'dismissToast', id }), []);
   const undo = useCallback(() => dispatch({ type: 'undo' }), []);
 
-  const sheetRoom =
-    state.sheet?.kind === 'room'
-      ? state.rooms.find((room) => room.number === state.sheet?.room)
-      : undefined;
+  const openSheet = useCallback((sheet: Sheet) => dispatch({ type: 'openSheet', sheet }), []);
+
+  const sheet = state.sheet;
+  const sheetRoom = sheet ? state.rooms.find((room) => room.number === sheet.room) : undefined;
 
   return (
     <div className="phone">
@@ -71,6 +72,9 @@ export default function App() {
               now={state.now}
               onStart={() => dispatch({ type: 'start', room: focus.number })}
               onDone={() => dispatch({ type: 'done', room: focus.number })}
+              onCantClean={() =>
+                openSheet({ kind: 'cant', room: focus.number, step: 'why', viaRoom: false })
+              }
             />
           ) : (
             <EmptyCard
@@ -93,9 +97,7 @@ export default function App() {
                     key={room.number}
                     room={room}
                     now={state.now}
-                    onOpen={() =>
-                      dispatch({ type: 'openSheet', sheet: { kind: 'room', room: room.number } })
-                    }
+                    onOpen={() => openSheet({ kind: 'room', room: room.number })}
                   />
                 ))}
               </ul>
@@ -109,7 +111,11 @@ export default function App() {
               </h2>
               <ul className="rows">
                 {queue.later.map((room) => (
-                  <LaterRow key={room.number} room={room} />
+                  <LaterRow
+                    key={room.number}
+                    room={room}
+                    onTryNow={() => openSheet({ kind: 'room', room: room.number })}
+                  />
                 ))}
               </ul>
             </section>
@@ -134,12 +140,36 @@ export default function App() {
 
       {state.toast && <Toast toast={state.toast} onUndo={undo} onDismiss={dismissToast} />}
 
-      {sheetRoom && (
+      {sheet?.kind === 'room' && sheetRoom && (
         <RoomSheet
           room={sheetRoom}
           now={state.now}
           busyWith={queue.current}
-          onStart={() => dispatch({ type: 'start', room: sheetRoom.number })}
+          onStart={() => dispatch({ type: 'start', room: sheet.room })}
+          onCantClean={() => openSheet({ kind: 'cant', room: sheet.room, step: 'why', viaRoom: true })}
+          onClose={closeSheet}
+        />
+      )}
+
+      {sheet?.kind === 'cant' && sheetRoom && (
+        <CantCleanSheet
+          room={sheetRoom}
+          now={state.now}
+          step={sheet.step}
+          onDoNotDisturb={() =>
+            dispatch({ type: 'snooze', room: sheet.room, reason: 'dnd', option: '30min' })
+          }
+          onGuestInside={() => openSheet({ ...sheet, step: 'when' })}
+          onComeBack={(option) =>
+            dispatch({ type: 'snooze', room: sheet.room, reason: 'guest-inside', option })
+          }
+          onGuestSaidNo={() => dispatch({ type: 'decline', room: sheet.room })}
+          onBroken={() => undefined}
+          onBack={() => {
+            if (sheet.step === 'when') openSheet({ ...sheet, step: 'why' });
+            else if (sheet.viaRoom) openSheet({ kind: 'room', room: sheet.room });
+            else closeSheet();
+          }}
           onClose={closeSheet}
         />
       )}

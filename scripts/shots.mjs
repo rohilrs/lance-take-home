@@ -78,7 +78,12 @@ async function expectGone(page, selector, label) {
   if ((await page.locator(selector).count()) > 0) problems.push(`${label}: ${selector} should be gone`);
 }
 
-const tap = (page, name) => page.getByRole('button', { name, exact: true }).tap();
+/** Taps a button by its exact name. While a sheet is open, only the sheet's buttons count. */
+async function tap(page, name) {
+  const sheet = page.locator('.sheet');
+  const scope = (await sheet.count()) > 0 ? sheet : page;
+  await scope.getByRole('button', { name, exact: true }).tap();
+}
 /** Wait out the double-tap guard on the main button. */
 const settle = (page) => page.waitForTimeout(700);
 
@@ -177,6 +182,82 @@ for (const width of [390, 360]) {
   // The toast goes away on its own after 6 seconds.
   await page.waitForTimeout(6500);
   await expectGone(page, '.toast', `${label} toast timeout`);
+
+  await page.context().close();
+}
+
+// ---------- Step 4: can't clean ----------
+
+for (const width of [390, 360]) {
+  const page = await open(width);
+  const tag = width === 390 ? '' : '-360';
+  const label = `${width} cant`;
+  const tile = (name) => page.locator('.tile, .option', { hasText: name }).tap();
+  const laterText = () => page.locator('section', { hasText: 'Come back later' }).last();
+
+  // Do Not Disturb on the up-next room: one tap on the card, one on the tile.
+  await tap(page, "Can't get in / can't clean");
+  await expectText(page, '.sheet', "Can't clean 101", `${label} tiles`);
+  await page.waitForTimeout(350);
+  await audit(page, `${label} tiles`);
+  await shot(page, `cant-tiles${tag}`);
+  await tile('Do Not Disturb');
+  await expectGone(page, '.sheet', `${label} dnd`);
+  await expectText(page, '.toast', '101 moved to later', `${label} dnd`);
+  await expectText(page, '.toast', 'Back at 11:22 AM · Jordan notified', `${label} dnd`);
+  await expectText(page, '.upnext-number', '106', `${label} dnd`);
+  await audit(page, `${label} dnd`);
+  await shot(page, `cant-dnd-toast${tag}`);
+  await page.locator('.scroll').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expectText(page, '.row:has(.btn-small)', 'Do Not Disturb', `${label} later row`);
+  await expectText(page, '.row:has(.btn-small)', 'Back at 11:22 AM', `${label} later row`);
+  await shot(page, `cant-later-list${tag}`);
+
+  // Undo puts 101 back on top and empties "Come back later".
+  await tap(page, 'Undo');
+  await expectText(page, '.upnext-number', '101', `${label} undo dnd`);
+  await expectGone(page, '.btn-small', `${label} undo dnd`);
+
+  // Guest is inside: second step, back arrow, then pick a time.
+  await tap(page, "Can't get in / can't clean");
+  await tile('Guest is inside');
+  await expectText(page, '.sheet', 'Come back to 101', `${label} when`);
+  await expectText(page, '.sheet', 'Last thing before I leave', `${label} when`);
+  await page.waitForTimeout(350);
+  await audit(page, `${label} when`);
+  await shot(page, `cant-when${tag}`);
+  await tap(page, 'Back');
+  await expectText(page, '.sheet', "What's stopping you?", `${label} back to tiles`);
+  await tile('Guest is inside');
+  await tile('In 1 hour');
+  await expectText(page, '.toast', 'Back at 11:52 AM · Jordan notified', `${label} guest inside`);
+  await expectText(page, '.row:has(.btn-small)', 'Guest is inside', `${label} guest inside`);
+
+  // Guest said no, reached from a row's sheet; the back arrow returns to that sheet.
+  await page.locator('.row-tap', { hasText: '108' }).tap();
+  await tap(page, "Can't get in / can't clean");
+  await expectText(page, '.sheet', "Can't clean 108", `${label} via room sheet`);
+  await tap(page, 'Back');
+  await expectText(page, '.sheet', 'Room 108', `${label} back to room sheet`);
+  await tap(page, "Can't get in / can't clean");
+  await tile('Guest said no');
+  await expectText(page, '.toast', '108: no service today', `${label} said no`);
+  await expectText(page, '.progress-label', '3 of 9 done', `${label} said no`);
+  await expectText(page, '.row-done', 'Guest declined service', `${label} said no`);
+  await page.locator('.scroll').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await shot(page, `cant-declined${tag}`);
+  await tap(page, 'Undo');
+  await expectText(page, '.progress-label', '2 of 9 done', `${label} undo said no`);
+
+  // Try now opens the room's sheet; Start takes it straight out of "later".
+  await tap(page, 'Try now');
+  await expectText(page, '.sheet', 'Room 101', `${label} try now`);
+  await page.waitForTimeout(350);
+  await shot(page, `cant-try-now${tag}`);
+  await tap(page, 'Start 101');
+  await expectText(page, '.upnext-label', 'Cleaning now', `${label} try now start`);
+  await expectText(page, '.upnext-number', '101', `${label} try now start`);
+  await expectGone(page, '.btn-small', `${label} try now start`);
 
   await page.context().close();
 }

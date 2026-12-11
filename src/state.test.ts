@@ -142,3 +142,127 @@ describe('toast', () => {
     expect(dismissed.rooms).toBe(started.rooms);
   });
 });
+
+describe('snooze (Do Not Disturb)', () => {
+  const snoozed = run(initialState(), { type: 'snooze', room: 106, reason: 'dnd', option: '30min' });
+
+  it('moves the room to later for 30 minutes', () => {
+    expect(room(snoozed, 106)).toMatchObject({
+      status: 'snoozed',
+      snoozeReason: 'dnd',
+      snoozeUntil: at(11, 22),
+    });
+    const queue = orderQueue(snoozed.rooms, snoozed.now);
+    expect(queue.later.map((r) => r.number)).toEqual([106]);
+    expect(queue.then.map((r) => r.number)).toEqual([104, 110, 105, 107, 108]);
+  });
+
+  it('says when it comes back and who was told', () => {
+    expect(snoozed.toast).toMatchObject({
+      title: '106 moved to later',
+      detail: 'Back at 11:22 AM · Jordan notified',
+    });
+  });
+
+  it('brings the room back by itself once 30 minutes have passed', () => {
+    const before = run(snoozed, { type: 'tick', seconds: 30 * 60 - 1 });
+    expect(orderQueue(before.rooms, before.now).later.map((r) => r.number)).toEqual([106]);
+    const after = run(before, { type: 'tick', seconds: 1 });
+    const queue = orderQueue(after.rooms, after.now);
+    expect(queue.later).toEqual([]);
+    // 101 is still first; 106 is back in second place, ahead of 104.
+    expect([queue.upNext!, ...queue.then].map((r) => r.number).slice(0, 3)).toEqual([101, 106, 104]);
+  });
+
+  it('is undone exactly', () => {
+    expect(run(snoozed, { type: 'undo' }).rooms).toBe(SEED_ROOMS);
+  });
+
+  it('can be started straight from later ("Try now")', () => {
+    const started = run(snoozed, { type: 'start', room: 106 });
+    expect(room(started, 106)).toMatchObject({ status: 'cleaning', startedAt: at(10, 52) });
+    expect(room(started, 106).snoozeUntil).toBeUndefined();
+  });
+
+  it('does nothing for a finished room', () => {
+    const state = initialState();
+    expect(run(state, { type: 'snooze', room: 102, reason: 'dnd', option: '30min' })).toBe(state);
+  });
+});
+
+describe('snooze (guest is inside)', () => {
+  it('comes back in an hour', () => {
+    const state = run(initialState(), {
+      type: 'snooze',
+      room: 107,
+      reason: 'guest-inside',
+      option: '1hour',
+    });
+    expect(room(state, 107)).toMatchObject({ snoozeReason: 'guest-inside', snoozeUntil: at(11, 52) });
+    expect(state.toast?.detail).toBe('Back at 11:52 AM · Jordan notified');
+  });
+
+  it('comes back at 12:30 PM for "last thing before I leave"', () => {
+    const state = run(initialState(), {
+      type: 'snooze',
+      room: 107,
+      reason: 'guest-inside',
+      option: 'last',
+    });
+    expect(room(state, 107).snoozeUntil).toBe(at(12, 30));
+    expect(state.toast?.detail).toBe('Back at 12:30 PM · Jordan notified');
+  });
+});
+
+describe('snoozing a room that is being cleaned', () => {
+  // 4 minutes in, the guest comes back; she returns later and works 6 more.
+  const paused = run(
+    initialState(),
+    { type: 'start', room: 105 },
+    { type: 'tick', seconds: 240 },
+    { type: 'snooze', room: 105, reason: 'guest-back', option: '30min' },
+  );
+
+  it('stops the timer and keeps the time already spent', () => {
+    expect(room(paused, 105)).toMatchObject({ status: 'snoozed', elapsedBefore: 240 });
+    expect(room(paused, 105).startedAt).toBeUndefined();
+    expect(paused.rooms.some((r) => r.status === 'cleaning')).toBe(false);
+  });
+
+  it('adds the earlier time to the total when she finishes', () => {
+    const finished = run(
+      paused,
+      { type: 'tick', seconds: 1800 },
+      { type: 'start', room: 105 },
+      { type: 'tick', seconds: 360 },
+      { type: 'done', room: 105 },
+    );
+    expect(room(finished, 105)).toMatchObject({ status: 'done', elapsedBefore: 600 });
+  });
+});
+
+describe('decline (guest said no)', () => {
+  const declined = run(initialState(), { type: 'decline', room: 108 });
+
+  it('moves the room to done as no service today', () => {
+    expect(room(declined, 108)).toMatchObject({
+      status: 'done',
+      doneKind: 'declined',
+      doneAt: at(10, 52),
+    });
+    expect(orderQueue(declined.rooms, declined.now).done.map((r) => r.number)).toEqual([108, 103, 102]);
+  });
+
+  it('says so, and what is next', () => {
+    expect(declined.toast).toMatchObject({ title: '108: no service today', detail: 'Up next: 101' });
+  });
+
+  it('is undone exactly', () => {
+    expect(run(declined, { type: 'undo' }).rooms).toBe(SEED_ROOMS);
+  });
+
+  it('does nothing for a room that is being cleaned', () => {
+    const started = run(initialState(), { type: 'start', room: 101 });
+    expect(run(started, { type: 'decline', room: 101 })).toBe(started);
+  });
+});
