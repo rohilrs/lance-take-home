@@ -1,46 +1,561 @@
 :root {
+  /* Ink and paper: the app is black on white, like the current one. */
   --ink: #0d0d0d;
-  --ink-2: #555;
-  --ink-3: #8a8a8a;
-  --line: #d9d9d9;
+  --ink-2: #4a4a4a;
+  --ink-3: #767676;
+  --line: #d6d6d6;
   --fill: #f1f1f1;
   --paper: #fff;
   --backdrop: #e9e9e7;
+
+  /* Colour is only ever used for status, always with words beside it. */
+  --green: #1f6b3a;
+  --green-bg: #e6f4ea;
+  --red: #9c2418;
+  --red-bg: #fde4e0;
+  --amber: #744d00;
+  --amber-bg: #fbeed2;
+  --blue: #1b4c96;
+  --blue-bg: #e2ecfb;
 
   --radius-card: 14px;
   --radius-pill: 999px;
   --tap: 52px;
   --tap-primary: 60px;
+  --pad: 16px;
 
   font-family: Roboto, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.3;
   color: var(--ink);
   background: var(--backdrop);
+  -webkit-text-size-adjust: 100%;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html,
+body,
+#root {
+  height: 100%;
+}
+
 body {
   margin: 0;
 }
 
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: none;
+}
+
+/* ---------- Phone column ---------- */
+
 /* The app is one phone-width column. On a desktop it sits as a rounded "phone" card. */
 .phone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   max-width: 430px;
-  min-height: 100dvh;
+  height: 100dvh;
   margin: 0 auto;
-  padding: 16px;
   background: var(--paper);
+  overflow: hidden;
 }
 
 @media (min-width: 500px) and (min-height: 700px) {
   .phone {
-    min-height: 0;
     height: min(880px, calc(100dvh - 48px));
     margin: 24px auto;
     border-radius: 36px;
     box-shadow: 0 20px 60px rgb(0 0 0 / 0.18);
-    overflow: auto;
   }
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px var(--pad) 24px;
+}
+
+/* ---------- Header ---------- */
+
+.top {
+  padding: 14px var(--pad) 12px;
+}
+
+.top-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--fill);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.top-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.top-titles h1 {
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+.top-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.top-titles p {
+  font-size: 13px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clock {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 44px circle to match the current app, with the tap area padded out to 52px. */
+.icon-btn {
+  flex: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fill);
+  cursor: pointer;
+}
+
+.icon-btn::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.progress-bar {
+  flex: 1;
+  display: flex;
+  gap: 3px;
+}
+
+.seg {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.seg-on {
+  background: var(--ink);
+}
+
+.progress-label {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.btn-primary {
+  min-height: var(--tap-primary);
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.btn-small {
+  flex: none;
+  width: auto;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+/* ---------- Up next card ---------- */
+
+.upnext {
+  padding: 16px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+}
+
+.upnext-cleaning {
+  border-color: var(--green);
+  background: var(--green-bg);
+}
+
+.upnext-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.upnext-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.upnext-cleaning .upnext-label {
+  color: var(--green);
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.timer {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.timer strong {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.upnext-number {
+  margin-top: 2px;
+  font-size: 44px;
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.upnext-job {
+  margin-top: 2px;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.upnext .chips {
+  margin-top: 12px;
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--fill);
+  font-size: 15px;
+}
+
+.note .icon {
+  margin-top: 1px;
+  color: var(--ink-2);
+}
+
+.upnext-cleaning .note {
+  background: rgb(255 255 255 / 0.7);
+}
+
+.upnext-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.upnext-empty {
+  border-color: var(--line);
+  border-width: 1px;
+  text-align: center;
+  padding: 28px 16px;
+}
+
+.empty-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--fill);
+}
+
+.empty-title {
+  margin-top: 12px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* ---------- Chips ---------- */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px 4px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.chip-red {
+  background: var(--red-bg);
+  color: var(--red);
+}
+
+.chip-amber {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+
+.chip-blue {
+  background: var(--blue-bg);
+  color: var(--blue);
+}
+
+.chip-green {
+  background: var(--green-bg);
+  color: var(--green);
+}
+
+/* ---------- Sections and rows ---------- */
+
+.group {
+  margin-top: 22px;
+}
+
+.group h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rows {
+  display: grid;
+  gap: 8px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  text-align: left;
+}
+
+.row-tap {
+  cursor: pointer;
+}
+
+.row-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 54px;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--fill);
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.row-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.row-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.row-mins {
+  flex: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.row-sub {
+  margin-top: -3px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.row-done {
+  border-color: #e6e6e6;
+}
+
+.row-done .row-num {
+  color: var(--ink-3);
+}
+
+.row-done .row-title {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.row-done .row-sub {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.row-done .row-title .icon {
+  color: var(--green);
+}
+
+/* ---------- Tab bar ---------- */
+
+.tabbar {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px var(--pad) calc(8px + env(safe-area-inset-bottom));
+  border-top: 1px solid #e6e6e6;
+  background: var(--paper);
+}
+
+.tab {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: var(--tap);
+  padding: 6px 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.tab-on {
+  background: var(--fill);
+  color: var(--ink);
 }

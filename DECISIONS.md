@@ -24,3 +24,20 @@ One line per product or design decision, and why. Newest at the bottom.
 - **All times are seconds since midnight.** One unit for the timer, the chips and the snoozes, so nothing is converted.
 - **Vite `base: './'`.** The same build works under a GitHub Pages sub-path and at a Vercel root.
 - **Playwright is a dev dependency used only by `scripts/shots.mjs`.** Every step is checked by looking at 390×844 @2x screenshots, not by trusting the build.
+
+## Home screen
+
+- **One screen, no detail page.** Header, one "Up next" card, then the rest of the list; the current app needs a second screen to start a room.
+- **Exactly one room is big.** A 44px room number and one black button answer "what now?" without reading the list.
+- **The in-progress room takes over the same card, in green.** Their app already uses a green timer banner for "In progress", and her thumb finds Done where Start was.
+- **Chips say why a room is where it is, in words.** "Guest arrives 12:30 PM (early)" replaces "Vacant dirty"; red means under 2 hours, and the text carries the meaning without the colour.
+- **Every chip has an icon and text.** Colour is never the only signal.
+- **A room back from a snooze carries a "Was: Do Not Disturb" chip.** She knows why she is being sent to that door again.
+- **The room's note shows on the big card only.** Notes matter at the door, not while scanning the list.
+- **"Then" rows show number, job, chips and planned minutes; no chevron.** The current app's cards have none either, and the space keeps the job on one line at 360px.
+- **Done rows are greyed and say "Clean · waiting inspection".** It tells her the room is off her list but not yet sellable, which "Completed" does not.
+- **The slot never goes blank.** With only snoozed rooms left it says "Nothing to clean right now · 105 comes back at 11:22 AM"; with none left, "All rooms done".
+- **Bottom tab bar kept (Messages / My rooms), Messages inert.** It makes the screen read as their app; the tab is renamed to match the screen title.
+- **Main buttons sit in the card, mid-screen, not pinned to the bottom.** The card is always first, so the button is always in the same place and within thumb reach on a 6-inch phone.
+- **Simulated clock in the header.** The demo needs a visible time that can be skipped forward.
+- **`?preview=cleaning|later|waiting|alldone` in development builds only.** It lets the screenshot script photograph states before the taps that reach them exist.

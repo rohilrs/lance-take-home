@@ -68,7 +68,14 @@ export function orderQueue(rooms: readonly Room[], now: number): Queue {
   return { current, upNext, then, later, done };
 }
 
-export type SnoozeOption = '30min' | '1hour' | 'last';
+/** Seconds spent cleaning so far, including time before a pause. */
+export function elapsedSeconds(room: Room, now: number): number {
+  const before = room.elapsedBefore ?? 0;
+  if (room.status !== 'cleaning' || room.startedAt === undefined) return before;
+  return before + Math.max(0, now - room.startedAt);
+}
+
+export type SnoozeOption ='30min' | '1hour' | 'last';
 
 /** When a snoozed room comes back. */
 export function snoozeUntil(option: SnoozeOption, now: number): number {
