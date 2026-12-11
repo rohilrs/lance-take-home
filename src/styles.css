@@ -1,0 +1,46 @@
+:root {
+  --ink: #0d0d0d;
+  --ink-2: #555;
+  --ink-3: #8a8a8a;
+  --line: #d9d9d9;
+  --fill: #f1f1f1;
+  --paper: #fff;
+  --backdrop: #e9e9e7;
+
+  --radius-card: 14px;
+  --radius-pill: 999px;
+  --tap: 52px;
+  --tap-primary: 60px;
+
+  font-family: Roboto, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--ink);
+  background: var(--backdrop);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+/* The app is one phone-width column. On a desktop it sits as a rounded "phone" card. */
+.phone {
+  max-width: 430px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--paper);
+}
+
+@media (min-width: 500px) and (min-height: 700px) {
+  .phone {
+    min-height: 0;
+    height: min(880px, calc(100dvh - 48px));
+    margin: 24px auto;
+    border-radius: 36px;
+    box-shadow: 0 20px 60px rgb(0 0 0 / 0.18);
+    overflow: auto;
+  }
+}

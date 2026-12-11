@@ -1,0 +1,11 @@
+node_modules
+dist
+*.local
+.DS_Store
+
+# Lance's own screenshots and the working brief stay out of the public repo
+frames/
+PROMPT.md
+
+# Playwright screenshots taken while building
+.shots/
